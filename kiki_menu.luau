@@ -1,4 +1,4 @@
--- KIKI MENU pour GTA VI (VISE) - V1
+-- KIKI MENU pour GTA VI (VISE) - V2
 -- le menu commun des mods de kiki et zdix : chapitres, voitures, mapping
 --   F8 : ouvrir / fermer ; fleches + Entree pour choisir (manette : LB + croix haut, puis croix + A, B = retour)
 --   la touche se change dans "Regler vos touches"
@@ -81,7 +81,7 @@ local ligne = 1
 local places: { [string]: number } = {}
 local chap, chap_avant, glisse, fin_vue = 1, 1, 1.0, -1
 local attend, attend_t, note, note_t = nil :: any, 0.0, "", 0.0
-local NOMS_CHAPITRES = { { "L'INVASION", "THE INVASION" }, { "LA TRAQUE", "THE HUNT" } }
+local NOMS_CHAPITRES = { { "L'INVASION", "THE INVASION" }, { "LA TRAQUE", "THE HUNT" }, { "L'ENLÈVEMENT", "THE ABDUCTION" } } -- les chapitres deja sortis
 
 local function fermer()
     ouvert, libere, attend = false, 0.25, nil
@@ -141,14 +141,21 @@ local function du_mod(l: { any }, m: any, prefixe: string, touches: boolean)
             end })
     end
 end
+-- un chapitre pas installe : deja sorti (a telecharger) ou pas encore
+local function titre_absent(): string
+    return if chap <= #NOMS_CHAPITRES then T("CHAPITRE " .. chap .. " À TÉLÉCHARGER", "GET CHAPTER " .. chap) else T("BIENTÔT DISPONIBLE", "COMING SOON")
+end
+local function aide_absent(): string
+    return if chap <= #NOMS_CHAPITRES then T("Gratuit sur gta6-mods.fr, dans mes autres mods", "Free on gta6-mods.fr, in my other mods") else T("Le chapitre " .. chap .. " arrive dans une prochaine mise à jour", "Chapter " .. chap .. " is coming in a future update")
+end
 local function lignes(): { any }
     local l: { any } = {}
     if page == "accueil" then
         local m, n = chapitres()
         local e = if m ~= nil then m.f.etat else "rien"
         if m == nil then
-            table.insert(l, { t = if chap == 1 then T("INSTALLER LE CHAPITRE 1", "GET CHAPTER 1") else T("BIENTÔT DISPONIBLE", "COMING SOON"), gris = chap > 1, fort = true, chap = true, page = chap == 1,
-                aide = if chap == 1 then T("Mod à part et gratuit. Entrée : comment l'installer", "Separate free mod. Enter: how to install it") else nil, f = function()
+            table.insert(l, { t = if chap == 1 then T("INSTALLER LE CHAPITRE 1", "GET CHAPTER 1") else titre_absent(), gris = chap > 1, fort = true, chap = true, page = chap == 1,
+                aide = if chap == 1 then T("Mod à part et gratuit. Entrée : comment l'installer", "Separate free mod. Enter: how to install it") else aide_absent(), f = function()
                     aller("installer")
                     ligne = 5 -- sur Retour
                 end })
@@ -158,7 +165,7 @@ local function lignes(): { any }
                 fermer()
             end })
         elseif e == "rien" then
-            table.insert(l, { t = T("BIENTÔT DISPONIBLE", "COMING SOON"), gris = true, fort = true, chap = true, aide = T("Le chapitre " .. chap .. " arrive dans une prochaine mise à jour", "Chapter " .. chap .. " is coming in a future update") })
+            table.insert(l, { t = titre_absent(), gris = true, fort = true, chap = true, aide = aide_absent() })
         elseif e == "film" then
             table.insert(l, { t = T("PASSER L'ANIMATION", "SKIP THE CUTSCENE"), fort = true, chap = true, f = function()
                 agir(m, "passer", 0)
@@ -324,7 +331,7 @@ local function accueillir(dt: number) -- un seul message, quand le joueur voit v
     end
     salut, bonjour = true, 12
     lire()
-    vise.log("kiki: menu V1 pret, touche " .. NOMS[touche] .. ", " .. #mods .. " mods")
+    vise.log("kiki: menu V2 pret, touche " .. NOMS[touche] .. ", " .. #mods .. " mods")
     if not ok_ui or type(X) ~= "table" then
         dire("KIKI MENU: install the full VISE 1.1.0, then restart the game / Installe VISE 1.1.0 en entier, puis relance le jeu", 15000)
     end
@@ -357,7 +364,7 @@ vise.on_tick(function(dt: number)
         elseif k ~= 0 and page == "accueil" then -- la fleche de la banniere
             local m, n = chapitres()
             if m == nil or m.f.etat == "rien" then
-                choisir_chapitre(math.clamp(chap + k, 1, math.max(2, n + 1)))
+                choisir_chapitre(math.clamp(chap + k, 1, math.max(#NOMS_CHAPITRES, n + 1)))
                 ligne = 1
             end
         elseif k ~= 0 and q.choix and not q.gris then
@@ -431,14 +438,18 @@ local function ecrire(D: any, s: string, x: number, y: number, o: any)
         end
     end
 end
-local X0, Y0, LARG, BAN, HL = 60, 90, 560, 220, 52
+local X0, Y0, LARG, TETE, HL = 60, 90, 500, 104, 44 -- TETE : la banniere KIKI MENU, tout en haut
+local BAN = 112 -- l'image du chapitre ou de la voiture, sous la banniere
+local CADRE: { [string]: number } = { chapitre3 = 0.3 } -- haut de la partie montree de l'image
 local function image(nom: string, x: number, y: number, a: number)
     local p = D.picture("sounds/kiki/" .. nom .. ".png")
     if p == nil and nom ~= "fond" then
         p = D.picture("sounds/kiki/fond.png")
     end
     if p ~= nil then
-        D.image(p, x, y, LARG, BAN, { 255, 255, 255, a })
+        local v = CADRE[nom] or 0.2
+        local g = if nom == "chapitre3" then 140 else 255 -- image claire : assombrie pour lire le titre
+        D.image(p, x, y, LARG, BAN, { g, g, g, a }, { 0, v, 1, v + BAN * 1120 / (LARG * 440) })
     end
 end
 local function chevron(x: number, y: number, sens: number, a: number)
@@ -460,8 +471,17 @@ UI.hud(function(_dt: number)
     local x, y = X0 - (1 - a) * 60, Y0
     local l = lignes()
     local sel = math.clamp(ligne, 1, #l)
-    D.rect(x, y, LARG, BAN, { 8, 9, 12, a })
+    D.rect(x, y, LARG, TETE, { 8, 9, 12, a })
+    local tete = D.picture("sounds/kiki/banniere.png")
+    if tete ~= nil then
+        D.image(tete, x, y, LARG, TETE, { 255, 255, 255, a })
+    else
+        ombre("KIKI MENU", x + 24, y + 30, 40, a, { bold = true })
+    end
+    y += TETE
+    local ban = BAN
     if page == "accueil" then
+        D.rect(x, y, LARG, BAN, { 8, 9, 12, a })
         local _, n = chapitres()
         local pas = (1 - glisse) * (1 - glisse)
         if pas > 0 then
@@ -469,55 +489,61 @@ UI.hud(function(_dt: number)
         end
         image("chapitre" .. chap, x, y, a * (1 - pas))
         local nom = NOMS_CHAPITRES[chap]
-        ombre(T("CHAPITRE ", "CHAPTER ") .. chap, x + 24, y + BAN - 100, 52, a, { bold = true })
-        ombre(if nom ~= nil then T(nom[1], nom[2]) else T("À VENIR", "COMING SOON"), x + 26, y + BAN - 42, 24, a, { a = 0.85 })
+        ombre(T("CHAPITRE ", "CHAPTER ") .. chap, x + 24, y + BAN - 80, 40, a, { bold = true })
+        ombre(if nom ~= nil then T(nom[1], nom[2]) else T("À VENIR", "COMING SOON"), x + 25, y + BAN - 34, 19, a, { a = 0.85 })
         local bouge = math.sin(D_t) * 3
-        if chap < math.max(2, n + 1) then -- petite fleche vers le chapitre suivant
+        if chap < math.max(#NOMS_CHAPITRES, n + 1) then -- petite fleche vers le chapitre suivant
             local s = chap + 1
-            ombre(T("CHAPITRE ", "CHAPTER ") .. s, x + LARG - 52, y + BAN / 2 - 24, 20, a, { bold = true, align = "right" })
+            ombre(T("CHAPITRE ", "CHAPTER ") .. s, x + LARG - 46, y + 16, 17, a, { bold = true, align = "right" })
             if s > math.max(1, n) then
-                ombre(T("à venir", "coming soon"), x + LARG - 52, y + BAN / 2 + 2, 18, a, { align = "right", a = 0.8 })
+                ombre(if s <= #NOMS_CHAPITRES then T("à télécharger", "to download") else T("à venir", "coming soon"), x + LARG - 46, y + 38, 15, a, { align = "right", a = 0.8 })
             end
-            chevron(x + LARG - 26 + bouge, y + BAN / 2, 1, a)
+            chevron(x + LARG - 24 + bouge, y + 36, 1, a)
         end
         if chap > 1 then
-            chevron(x + 26 - bouge, y + BAN / 2 - 20, -1, a)
+            chevron(x + 34 - bouge, y + 18, -1, a)
         end
     else
         local titre = if page == "voitures" then T("MODS VOITURE", "CAR MODS") elseif page == "mapping" then "MAPPING" elseif page == "installer" then T("CHAPITRE 1", "CHAPTER 1") elseif page == "touches" then T("VOS TOUCHES", "YOUR KEYS") else "OPTIONS"
-        local img = l[sel].image or (if page == "installer" then "chapitre1" else "fond")
+        local img = l[sel].image or (if page == "installer" then "chapitre1" else nil)
         for _, m in mods do
             if page == "mod" and m.id == qui then
-                titre, img = string.upper(m.f.titre), m.f.image or "fond"
+                titre, img = string.upper(m.f.titre), m.f.image
             end
         end
-        image(img, x, y, a)
-        ombre(titre, x + 24, y + BAN - 66, 44, a, { bold = true })
+        if img ~= nil then
+            D.rect(x, y, LARG, BAN, { 8, 9, 12, a })
+            image(img, x, y, a)
+            ombre(titre, x + 24, y + BAN - 50, 34, a, { bold = true })
+        else -- pas d'image : juste le titre
+            ban = 48
+            D.rect(x, y, LARG, ban, { 8, 9, 12, 0.96 * a })
+            ombre(titre, x + 24, y + 11, 26, a, { bold = true })
+        end
     end
-    ombre("KIKI MENU", x + 24, y + 16, 19, a, { bold = true, a = 0.9 })
     local vus = math.min(#l, 11)
     local haut = math.clamp(sel - 6, 0, #l - vus)
     for i, q in l do
         if i <= haut or i > haut + vus then
             continue
         end
-        local yy = y + BAN + (i - 1 - haut) * HL
+        local yy = y + ban + (i - 1 - haut) * HL
         local s = i == sel and not q.info
         D.rect(x, yy, LARG, HL, if s then { 244, 245, 247, 0.97 * a } else { 8, 9, 12, 0.86 * a })
         local g = if q.gris then 0.5 else 1
         local c = if s then { 12, 13, 17, a * (if q.gris then 0.6 else 1) } else { 240, 243, 246, a * g }
-        ecrire(D, q.t, x + 24, yy + 11, { size = 25, bold = q.fort, color = c })
+        ecrire(D, q.t, x + 24, yy + 10, { size = 22, bold = q.fort, color = c })
         if q.v ~= nil and q.v ~= "" then
-            ecrire(D, if s and q.choix then "<  " .. q.v .. "  >" else q.v, x + LARG - 24, yy + 11, { size = 25, align = "right", color = c })
+            ecrire(D, if s and q.choix then "<  " .. q.v .. "  >" else q.v, x + LARG - 24, yy + 10, { size = 22, align = "right", color = c })
         elseif q.page then
             D.shape("chevron_right", x + LARG - 42, yy + HL / 2 - 9, 18, 18, c)
         end
     end
-    local yb = y + BAN + vus * HL
-    D.rect(x, yb, LARG, 38, { 8, 9, 12, 0.96 * a })
+    local yb = y + ban + vus * HL
+    D.rect(x, yb, LARG, 34, { 8, 9, 12, 0.96 * a })
     local bas = if note_t > 0 then note
         elseif attend ~= nil then T("Appuie sur la touche que tu veux", "Press the key you want") .. (if attend.vide then T("  (Suppr : aucune)", "  (Del: none)") else "")
         elseif l[sel].aide ~= nil then l[sel].aide
         else T("Flèches : choisir     Entrée : valider     " .. NOMS[touche] .. " : fermer", "Arrows: select     Enter: confirm     " .. NOMS[touche] .. ": close")
-    ecrire(D, bas, x + 24, yb + 9, { size = 17, color = { 190, 197, 205, a } })
+    ecrire(D, bas, x + 24, yb + 8, { size = 15, color = { 190, 197, 205, a } })
 end)
