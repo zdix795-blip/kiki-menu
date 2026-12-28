@@ -1,5 +1,9 @@
 # KIKI MENU (GTA VI, VODKA + VISE 1.1.0)
 
+> **OBLIGATOIRE pour tous les mods de kiki et zdix, actuels et à venir.** Sans KIKI MENU, ils ne fonctionnent pas. À installer en premier.
+>
+> **MANDATORY for all mods by kiki and zdix, current and upcoming.** They do not work without KIKI MENU. Install it first.
+
 **FR** : le menu commun de tous les mods de kiki et zdix. F8 : ouvrir le menu (la touche se change). Chapitres, mods voiture, réglage des touches, français / anglais.
 Le mod complet (script et images) est à télécharger sur gta6-mods.fr. Ici : le code du script.
 
