@@ -1,5 +1,5 @@
--- KIKI MENU pour GTA VI (VISE) - V2
--- le menu commun des mods de kiki et zdix : chapitres, voitures, mapping
+-- KIKI MENU pour GTA VI (VISE) - V3
+-- le menu commun des mods de kiki et zdix : chapitres, voitures, mapping, feux d'artifice
 --   F8 : ouvrir / fermer ; fleches + Entree pour choisir (manette : LB + croix haut, puis croix + A, B = retour)
 --   la touche se change dans "Regler vos touches"
 -- Les mods se declarent tout seuls (vise.exports "kiki.<mod>.fiche" et "kiki.<mod>.agir") : rien a modifier ici pour en ajouter un.
@@ -37,7 +37,7 @@ end
 local ouvert, libere = false, 0.0 -- libere : les mods attendent un peu apres la fermeture (la touche est encore enfoncee)
 if type(X) == "table" then
     X.provide("kiki.menu", function()
-        return { v = 1, ouvert = ouvert or libere > 0, langue = langue, touche = NOMS[touche] }
+        return { v = 3, ouvert = ouvert or libere > 0, langue = langue, touche = NOMS[touche] }
     end)
 end
 local mods: { any } = {} -- { id, fiche }
@@ -93,7 +93,13 @@ local function aller(p: string, q: string?)
 end
 local function retour()
     if page == "mod" then
-        aller("voitures")
+        local p = "voitures" -- la page d'ou l'on vient ; les feux d'artifice sont directement a l'accueil
+        for _, m in mods do
+            if m.id == qui then
+                p = if m.f.rubrique == "feux" then "accueil" elseif m.f.rubrique == "mapping" then "mapping" else p
+            end
+        end
+        aller(p)
     elseif page ~= "accueil" then
         aller("accueil")
     else
@@ -185,6 +191,15 @@ local function lignes(): { any }
         table.insert(l, { t = "Mapping", page = true, f = function()
             aller("mapping")
         end })
+        local feux = rubrique("feux")[1] -- mod a part : pas installe, la page explique ou le prendre
+        table.insert(l, { t = T("Feux d'artifice", "Fireworks"), page = true, f = function()
+            if feux ~= nil then
+                aller("mod", feux.id)
+            else
+                aller("feux")
+                ligne = 5 -- sur Retour
+            end
+        end })
         table.insert(l, { t = T("Régler vos touches", "Set your keys"), page = true, f = function()
             aller("touches")
         end })
@@ -207,6 +222,10 @@ local function lignes(): { any }
             if m.id == qui then
                 du_mod(l, m, "", false)
             end
+        end
+    elseif page == "feux" then
+        for _, q in { { "1.  Va sur le site  gta6-mods.fr", "1.  Go to  gta6-mods.fr" }, { "2.  Cherche  Feux d'artifice, de kiki", "2.  Search  Feux d'artifice, by kiki" }, { "3.  Copie ses dossiers dans VODKA", "3.  Copy its folders into VODKA" }, { "4.  Relance le jeu : ils seront ici", "4.  Restart the game: they will be here" } } do
+            table.insert(l, { t = T(q[1], q[2]), info = true, aide = T("Mod à part et gratuit : 12 feux et un événement de 2 minutes", "Separate free mod: 12 fireworks and a 2 minute event") })
         end
     elseif page == "installer" then
         for _, q in { { "1.  Va sur le site  gta6-mods.fr", "1.  Go to  gta6-mods.fr" }, { "2.  Cherche  Invasion extraterrestre", "2.  Search  Invasion extraterrestre" }, { "3.  Copie ses dossiers dans VODKA", "3.  Copy its folders into VODKA" }, { "4.  Relance le jeu : il sera ici", "4.  Restart the game: it will be here" } } do
@@ -331,7 +350,7 @@ local function accueillir(dt: number) -- un seul message, quand le joueur voit v
     end
     salut, bonjour = true, 12
     lire()
-    vise.log("kiki: menu V2 pret, touche " .. NOMS[touche] .. ", " .. #mods .. " mods")
+    vise.log("kiki: menu V3 pret, touche " .. NOMS[touche] .. ", " .. #mods .. " mods")
     if not ok_ui or type(X) ~= "table" then
         dire("KIKI MENU: install the full VISE 1.1.0, then restart the game / Installe VISE 1.1.0 en entier, puis relance le jeu", 15000)
     end
@@ -462,7 +481,7 @@ local function ombre(s: string, x: number, y: number, px: number, a: number, o: 
 end
 UI.hud(function(_dt: number)
     if bonjour > 0 and anim <= 0 then
-        ombre(T("Touche " .. NOMS[touche] .. " : KIKI MENU (chapitres, voitures)", "Key " .. NOMS[touche] .. ": KIKI MENU (chapters, cars)"), D.width() / 2, D.height() * 0.86, 28, math.min(1, bonjour), { align = "center" })
+                ombre(T("Touche " .. NOMS[touche] .. " : KIKI MENU (chapitres, voitures" .. ", feux d'artifice)", "Key " .. NOMS[touche] .. ": KIKI MENU (chapters, cars" .. ", fireworks)"), D.width() / 2, D.height() * 0.86, 28, math.min(1, bonjour), { align = "center" })
     end
     if anim <= 0 then
         return
@@ -504,7 +523,7 @@ UI.hud(function(_dt: number)
             chevron(x + 34 - bouge, y + 18, -1, a)
         end
     else
-        local titre = if page == "voitures" then T("MODS VOITURE", "CAR MODS") elseif page == "mapping" then "MAPPING" elseif page == "installer" then T("CHAPITRE 1", "CHAPTER 1") elseif page == "touches" then T("VOS TOUCHES", "YOUR KEYS") else "OPTIONS"
+        local titre = if page == "voitures" then T("MODS VOITURE", "CAR MODS") elseif page == "mapping" then "MAPPING" elseif page == "installer" then T("CHAPITRE 1", "CHAPTER 1") elseif page == "feux" then T("FEUX D'ARTIFICE", "FIREWORKS") elseif page == "touches" then T("VOS TOUCHES", "YOUR KEYS") else "OPTIONS"
         local img = l[sel].image or (if page == "installer" then "chapitre1" else nil)
         for _, m in mods do
             if page == "mod" and m.id == qui then
